@@ -24,8 +24,10 @@ if "drawing_history" not in st.session_state:
     st.session_state.drawing_history = [{"objects": []}]
 if "history_index" not in st.session_state:
     st.session_state.history_index = 0
-if "canvas_key" not in st.session_state:
-    st.session_state.canvas_key = 0
+if "canvas_initial_drawing" not in st.session_state:
+    st.session_state.canvas_initial_drawing = {"objects": []}
+if "canvas_nonce" not in st.session_state:
+    st.session_state.canvas_nonce = 0
 
 # Application title
 st.title("Handwritten Digit Recognition")
@@ -49,8 +51,8 @@ with canvas_col:
         height=280,
         width=280,
         drawing_mode="freedraw",
-        initial_drawing=current_drawing if current_drawing.get("objects") else None,
-        key=f"digit_canvas_{st.session_state.canvas_key}",
+        initial_drawing=st.session_state.canvas_initial_drawing,
+        key="digit_canvas",
         update_streamlit=True,
         return_image_data=True,
     )
@@ -75,7 +77,12 @@ with tools_col:
         disabled=st.session_state.history_index <= 0,
     ):
         st.session_state.history_index -= 1
-        st.session_state.canvas_key += 1
+        st.session_state.canvas_nonce += 1
+        target = st.session_state.drawing_history[st.session_state.history_index]
+        st.session_state.canvas_initial_drawing = {
+            **target,
+            "_nonce": st.session_state.canvas_nonce,
+        }
         st.rerun()
 
     if st.button(
@@ -84,13 +91,22 @@ with tools_col:
         disabled=st.session_state.history_index >= len(st.session_state.drawing_history) - 1,
     ):
         st.session_state.history_index += 1
-        st.session_state.canvas_key += 1
+        st.session_state.canvas_nonce += 1
+        target = st.session_state.drawing_history[st.session_state.history_index]
+        st.session_state.canvas_initial_drawing = {
+            **target,
+            "_nonce": st.session_state.canvas_nonce,
+        }
         st.rerun()
 
     if st.button("🗑️ Clear", use_container_width=True):
         st.session_state.drawing_history = [{"objects": []}]
         st.session_state.history_index = 0
-        st.session_state.canvas_key += 1
+        st.session_state.canvas_nonce += 1
+        st.session_state.canvas_initial_drawing = {
+            "objects": [],
+            "_nonce": st.session_state.canvas_nonce,
+        }
         st.rerun()
 
 if st.button("Predict Digit"):
