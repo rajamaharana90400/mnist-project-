@@ -45,17 +45,23 @@ with canvas_col:
         update_streamlit=True,
         return_image_data=True
     )
-
 with tools_col:
     st.write("### Tools")
-    if st.button("↶ Undo"):
-        st.info("Undo requires custom drawing history.")
-    if st.button("↷ Redo"):
-        st.info("Redo requires custom drawing history.")
-    if st.button("🗑️ Clear"):
+
+    if st.button("↶ Undo", use_container_width=True):
+        if st.session_state.history_index > 0:
+            st.session_state.history_index -= 1
+            st.rerun()
+
+    if st.button("↷ Redo", use_container_width=True):
+        if st.session_state.history_index < len(st.session_state.drawing_history) - 1:
+            st.session_state.history_index += 1
+            st.rerun()
+
+    if st.button("🗑️ Clear", use_container_width=True):
+        st.session_state.drawing_history = []
+        st.session_state.history_index = -1
         st.rerun()
-
-
 
 if st.button("Predict Digit"):
 
