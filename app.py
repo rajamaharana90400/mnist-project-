@@ -28,6 +28,8 @@ if "canvas_initial_drawing" not in st.session_state:
     st.session_state.canvas_initial_drawing = {"objects": []}
 if "canvas_nonce" not in st.session_state:
     st.session_state.canvas_nonce = 0
+if "awaiting_canvas_sync" not in st.session_state:
+    st.session_state.awaiting_canvas_sync = False
 
 # Application title
 st.title("Handwritten Digit Recognition")
@@ -61,7 +63,10 @@ with canvas_col:
 if canvas_result.json_data is not None:
     new_objects = canvas_result.json_data.get("objects", [])
     current_objects = current_drawing.get("objects", [])
-    if new_objects != current_objects:
+    if st.session_state.awaiting_canvas_sync:
+        if new_objects == current_objects:
+            st.session_state.awaiting_canvas_sync = False
+    elif new_objects != current_objects:
         st.session_state.drawing_history = (
             st.session_state.drawing_history[: st.session_state.history_index + 1]
         )
@@ -83,6 +88,7 @@ with tools_col:
             **target,
             "_nonce": st.session_state.canvas_nonce,
         }
+        st.session_state.awaiting_canvas_sync = True
         st.rerun()
 
     if st.button(
@@ -97,6 +103,7 @@ with tools_col:
             **target,
             "_nonce": st.session_state.canvas_nonce,
         }
+        st.session_state.awaiting_canvas_sync = True
         st.rerun()
 
     if st.button("🗑️ Clear", use_container_width=True):
@@ -107,6 +114,7 @@ with tools_col:
             "objects": [],
             "_nonce": st.session_state.canvas_nonce,
         }
+        st.session_state.awaiting_canvas_sync = True
         st.rerun()
 
 if st.button("Predict Digit"):
