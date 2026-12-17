@@ -52,6 +52,7 @@ with canvas_col:
         initial_drawing=current_drawing if current_drawing.get("objects") else None,
         key=f"digit_canvas_{st.session_state.canvas_key}",
         update_streamlit=True,
+        return_image_data=True,
     )
 
 # Record new strokes in history when the canvas changes
