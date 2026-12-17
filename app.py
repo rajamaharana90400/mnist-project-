@@ -41,7 +41,9 @@ with canvas_col:
         height=280,
         width=280,
         drawing_mode="freedraw",
-        key="digit_canvas"
+        key="digit_canvas",
+        update_streamlit=True,
+        return_image_data=True
     )
 
 with tools_col:
