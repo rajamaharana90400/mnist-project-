@@ -10,12 +10,12 @@ model = tf.keras.models.load_model("mnist_digit_model.keras")
 # Page configuration
 st.set_page_config(
     page_title="AI Digit Recognition",
-    page_icon="🔢",
+    page_icon="",
     layout="centered"
 )
 
 # Application title
-st.title("🔢 Handwritten Digit Recognition")
+st.title(" Handwritten Digit Recognition")
 st.write("Draw a digit from 0 to 9 and let AI recognize it.")
 
 st.success("AI Model Loaded Successfully!")
@@ -25,17 +25,33 @@ from streamlit_drawable_canvas import st_canvas
 
 st.subheader("Draw Your Digit Below")
 
-canvas_result = st_canvas(
-    fill_color="rgba(255, 255, 255, 1)",
-    stroke_width=10,
-    stroke_color="#FFFFFF",
-    background_color="#000000",
-    height=280,
-    width=280,
-    drawing_mode="freedraw",
-    key="canvas",
-    return_image_data=True
-)
+from streamlit_drawable_canvas import st_canvas
+
+st.subheader("Draw Your Digit")
+
+# Create two columns
+canvas_col, tools_col = st.columns([4, 1])
+
+with canvas_col:
+    canvas_result = st_canvas(
+        fill_color="black",
+        stroke_width=15,
+        stroke_color="white",
+        background_color="black",
+        height=280,
+        width=280,
+        drawing_mode="freedraw",
+        key="digit_canvas"
+    )
+
+with tools_col:
+    st.write("### Tools")
+    if st.button("↶ Undo"):
+        st.info("Undo requires custom drawing history.")
+    if st.button("↷ Redo"):
+        st.info("Redo requires custom drawing history.")
+    if st.button("🗑️ Clear"):
+        st.rerun()
 
 
 
