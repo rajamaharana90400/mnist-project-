@@ -2,10 +2,8 @@
 import streamlit as st
 import tensorflow as tf
 import numpy as np
-from PIL import Image, ImageOps
-
-# Load trained model
-model = tf.keras.models.load_model("mnist_digit_model.keras")
+from PIL import Image
+from streamlit_drawable_canvas import st_canvas
 
 # Page configuration
 st.set_page_config(
@@ -14,23 +12,33 @@ st.set_page_config(
     layout="centered"
 )
 
+@st.cache_resource
+def load_digit_model():
+    return tf.keras.models.load_model("mnist_digit_model.keras")
+
+# Load trained model
+model = load_digit_model()
+
+# Initialize session state for canvas history
+if "drawing_history" not in st.session_state:
+    st.session_state.drawing_history = [{"objects": []}]
+if "history_index" not in st.session_state:
+    st.session_state.history_index = 0
+if "canvas_key" not in st.session_state:
+    st.session_state.canvas_key = 0
+
 # Application title
-st.title(" Handwritten Digit Recognition")
+st.title("Handwritten Digit Recognition")
 st.write("Draw a digit from 0 to 9 and let AI recognize it.")
 
 st.success("AI Model Loaded Successfully!")
-
-
-from streamlit_drawable_canvas import st_canvas
-
-st.subheader("Draw Your Digit Below")
-
-from streamlit_drawable_canvas import st_canvas
 
 st.subheader("Draw Your Digit")
 
 # Create two columns
 canvas_col, tools_col = st.columns([4, 1])
+
+current_drawing = st.session_state.drawing_history[st.session_state.history_index]
 
 with canvas_col:
     canvas_result = st_canvas(
@@ -41,26 +49,47 @@ with canvas_col:
         height=280,
         width=280,
         drawing_mode="freedraw",
-        key="digit_canvas",
+        initial_drawing=current_drawing if current_drawing.get("objects") else None,
+        key=f"digit_canvas_{st.session_state.canvas_key}",
         update_streamlit=True,
-        return_image_data=True
     )
+
+# Record new strokes in history when the canvas changes
+if canvas_result.json_data is not None:
+    new_objects = canvas_result.json_data.get("objects", [])
+    current_objects = current_drawing.get("objects", [])
+    if new_objects != current_objects:
+        st.session_state.drawing_history = (
+            st.session_state.drawing_history[: st.session_state.history_index + 1]
+        )
+        st.session_state.drawing_history.append(canvas_result.json_data)
+        st.session_state.history_index += 1
+
 with tools_col:
     st.write("### Tools")
 
-    if st.button("↶ Undo", use_container_width=True):
-        if st.session_state.history_index > 0:
-            st.session_state.history_index -= 1
-            st.rerun()
+    if st.button(
+        "↶ Undo",
+        use_container_width=True,
+        disabled=st.session_state.history_index <= 0,
+    ):
+        st.session_state.history_index -= 1
+        st.session_state.canvas_key += 1
+        st.rerun()
 
-    if st.button("↷ Redo", use_container_width=True):
-        if st.session_state.history_index < len(st.session_state.drawing_history) - 1:
-            st.session_state.history_index += 1
-            st.rerun()
+    if st.button(
+        "↷ Redo",
+        use_container_width=True,
+        disabled=st.session_state.history_index >= len(st.session_state.drawing_history) - 1,
+    ):
+        st.session_state.history_index += 1
+        st.session_state.canvas_key += 1
+        st.rerun()
 
     if st.button("🗑️ Clear", use_container_width=True):
-        st.session_state.drawing_history = []
-        st.session_state.history_index = -1
+        st.session_state.drawing_history = [{"objects": []}]
+        st.session_state.history_index = 0
+        st.session_state.canvas_key += 1
         st.rerun()
 
 if st.button("Predict Digit"):
